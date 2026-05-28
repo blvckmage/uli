@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: uli-operator-dashboard
+    env: php
+    plan: free
+    branch: main
+    buildCommand: ""
+    startCommand: php -S 0.0.0.0:$PORT
+    envVars:
+      - key: DATA_DIR
+        value: /tmp/data-json
+    disk:
+      name: json-data
+      mountPath: /tmp/data-json
+      sizeGb: 1
+    autoDeploy: true
