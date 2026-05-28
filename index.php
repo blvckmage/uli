@@ -57,6 +57,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         redirect();
     }
+    if ($action === 'delete_location') {
+        $locationId = (int)($_POST['location_id'] ?? 0);
+        if ($locationId > 0) {
+            $data['locations'] = array_filter($data['locations'], function ($location) use ($locationId) {
+                return $location['id'] !== $locationId;
+            });
+            $data['locations'] = array_values($data['locations']);
+            
+            $data['products'] = array_filter($data['products'], function ($product) use ($locationId) {
+                return $product['location_id'] !== $locationId;
+            });
+            $data['products'] = array_values($data['products']);
+            
+            saveData($data);
+        }
+        redirect();
+    }
     if ($action === 'add_product') {
         $locationId = (int)($_POST['location_id'] ?? 0);
         $name = trim($_POST['product_name'] ?? '');
@@ -77,6 +94,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ];
                 saveData($data);
             }
+        }
+        redirect();
+    }
+    if ($action === 'delete_product') {
+        $productId = (int)($_POST['product_id'] ?? 0);
+        if ($productId > 0) {
+            $data['products'] = array_filter($data['products'], function ($product) use ($productId) {
+                return $product['id'] !== $productId;
+            });
+            $data['products'] = array_values($data['products']);
+            saveData($data);
         }
         redirect();
     }
@@ -223,6 +251,63 @@ foreach ($data['products'] as $product) {
             .small-form input[type="text"] {
                 min-width: 200px;
             }
+            .location-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 16px;
+                margin-bottom: 12px;
+                border-bottom: 2px solid #e2e8f0;
+                padding-bottom: 8px;
+            }
+            .location-header h2 {
+                margin: 0 !important;
+                font-size: 1.25rem;
+            }
+            .btn-delete-location {
+                border: 1px solid #fee2e2 !important;
+                border-radius: 8px !important;
+                padding: 6px 12px !important;
+                background: transparent !important;
+                color: #ef4444 !important;
+                font-size: 0.875rem !important;
+                font-weight: 500 !important;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                transition: all 0.15s ease !important;
+            }
+            .btn-delete-location:hover {
+                background: #fee2e2 !important;
+                color: #b91c1c !important;
+                transform: none !important;
+            }
+            .product-actions {
+                display: inline-flex;
+                align-items: center;
+                gap: 12px;
+            }
+            .btn-delete-product {
+                border: 1px solid #e5e7eb !important;
+                border-radius: 10px !important;
+                width: 34px !important;
+                height: 34px !important;
+                padding: 0 !important;
+                background: transparent !important;
+                color: #9ca3af !important;
+                font-size: 0.875rem !important;
+                font-weight: 500 !important;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                transition: all 0.15s ease !important;
+            }
+            .btn-delete-product:hover {
+                background: #fee2e2 !important;
+                border-color: #fca5a5 !important;
+                color: #ef4444 !important;
+                transform: none !important;
+            }
             @media (max-width: 700px) {
                 .page {
                     padding: 16px;
@@ -285,7 +370,14 @@ foreach ($data['products'] as $product) {
 
         <?php foreach ($locations as $location): ?>
             <div class="location-card">
-                <h2><?= htmlspecialchars($location['name'], ENT_QUOTES, 'UTF-8') ?></h2>
+                <div class="location-header">
+                    <h2><?= htmlspecialchars($location['name'], ENT_QUOTES, 'UTF-8') ?></h2>
+                    <form method="post" style="margin: 0;" onsubmit="return confirm('Вы уверены, что хотите удалить эту точку и все её товары?');">
+                        <input type="hidden" name="action" value="delete_location">
+                        <input type="hidden" name="location_id" value="<?= (int)$location['id'] ?>">
+                        <button type="submit" class="btn-delete-location" title="Удалить точку">🗑️ Удалить точку</button>
+                    </form>
+                </div>
                 <form method="post" class="small-form">
                     <input type="hidden" name="action" value="add_product">
                     <input type="hidden" name="location_id" value="<?= (int)$location['id'] ?>">
@@ -302,19 +394,26 @@ foreach ($data['products'] as $product) {
                             <div>
                                 <div class="product-name"><?= htmlspecialchars($product['name'], ENT_QUOTES, 'UTF-8') ?></div>
                             </div>
-                            <div class="counter">
-                                <form method="post" style="display:inline-block;">
-                                    <input type="hidden" name="action" value="change_count">
+                            <div class="product-actions">
+                                <div class="counter">
+                                    <form method="post" style="display:inline-block;">
+                                        <input type="hidden" name="action" value="change_count">
+                                        <input type="hidden" name="product_id" value="<?= (int)$product['id'] ?>">
+                                        <input type="hidden" name="delta" value="-1">
+                                        <button type="submit" aria-label="Уменьшить">−</button>
+                                    </form>
+                                    <span><?= (int)$product['count'] ?></span>
+                                    <form method="post" style="display:inline-block;">
+                                        <input type="hidden" name="action" value="change_count">
+                                        <input type="hidden" name="product_id" value="<?= (int)$product['id'] ?>">
+                                        <input type="hidden" name="delta" value="1">
+                                        <button type="submit" aria-label="Увеличить">+</button>
+                                    </form>
+                                </div>
+                                <form method="post" style="display:inline-block; margin: 0;" onsubmit="return confirm('Вы уверены, что хотите удалить этот товар?');">
+                                    <input type="hidden" name="action" value="delete_product">
                                     <input type="hidden" name="product_id" value="<?= (int)$product['id'] ?>">
-                                    <input type="hidden" name="delta" value="-1">
-                                    <button type="submit" aria-label="Уменьшить">−</button>
-                                </form>
-                                <span><?= (int)$product['count'] ?></span>
-                                <form method="post" style="display:inline-block;">
-                                    <input type="hidden" name="action" value="change_count">
-                                    <input type="hidden" name="product_id" value="<?= (int)$product['id'] ?>">
-                                    <input type="hidden" name="delta" value="1">
-                                    <button type="submit" aria-label="Увеличить">+</button>
+                                    <button type="submit" class="btn-delete-product" title="Удалить товар" aria-label="Удалить товар">🗑️</button>
                                 </form>
                             </div>
                         </div>
